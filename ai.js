@@ -1,26 +1,40 @@
-import Anthropic from "@anthropic-ai/sdk";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY
-});
-
 export async function createScript() {
-  const response = await anthropic.messages.create({
-    model: "claude-sonnet-4-5",
-    max_tokens: 1000,
-    messages: [
-      {
-        role: "user",
-        content: "Create a funny 30-second Plants vs Zombies gaming YouTube Shorts script in English. Include dialogue, funny action and sound effects."
-      }
-    ]
-  });
+  const apiKey = process.env.GROQ_API_KEY;
 
-  return response.content
-    .filter(item => item.type === "text")
-    .map(item => item.text)
-    .join("\n");
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY is missing");
+  }
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-20b",
+        messages: [
+          {
+            role: "system",
+            content: "You are a professional YouTube Shorts creator for VEXON GAMING."
+          },
+          {
+            role: "user",
+            content: "Create a funny 30-second Plants vs Zombies Rooftop Mission YouTube Shorts script in English. Include dialogue, funny action, sound effects, a catchy title, description and hashtags."
+          }
+        ],
+        max_completion_tokens: 1200
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || "Groq API request failed");
+  }
+
+  return data.choices[0].message.content;
 }
